@@ -6,7 +6,7 @@ The library contains a MIDI 1.0 parser implemented in C, designed for use on emb
 
 Before building, initialize the submodules, as described in [Submodules](README.md#submodules). Run the commands in this section from the repository root.
 
-A development shell in the Nix flake provides CMake, a host C and C++ compiler, and the Arm GNU toolchain. Run each build and test command in it. If direnv has not loaded the shell, run the command through `nix develop`, for example:
+A development shell in the Nix flake provides CMake, a host C and C++ compiler, Clang with libFuzzer, and the Arm GNU toolchain. Run each build and test command in it. If direnv has not loaded the shell, run the command through `nix develop`, for example:
 
 ```sh
 nix develop --command ./run-tests.sh
@@ -20,6 +20,18 @@ Run the host tests. The script passes its arguments to `ctest`, and `-V` prints 
 
 ```sh
 ./run-tests.sh
+```
+
+Run the fuzzer. The first argument selects the time limit in seconds, which is 60 by default. The script passes its other arguments to libFuzzer, and the fuzzer writes each input that fails to `build/fuzz/artifacts/`.
+
+```sh
+./run-fuzzers.sh
+```
+
+When the developer asks, add the fuzzer's inputs that increase coverage to the corpus in `fuzz/corpus/`:
+
+```sh
+./merge-fuzz-corpus.sh
 ```
 
 Compile the library with the host compiler. The script passes its arguments to CMake.
@@ -64,6 +76,8 @@ The host tests use the Unity framework in `lib/unity`. Each test program has its
 4. Refactor only after the test passes.
 
 If the behaviour already exists, for example when you add tests before a refactor, the test may pass at step 2. Say so when you report the work.
+
+When the fuzzer finds a failure, add its input as a unit test, watch the test fail, and then fix the code.
 
 ## Third-party code
 

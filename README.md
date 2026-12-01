@@ -121,6 +121,7 @@ To ignore an event, use a built-in no-op callback such as `sig_MidiParser_noOpSy
 - The SysEx buffer and callbacks must outlive the parser.
 - `sig_MidiParser_init()` will return `sig_MidiParser_Status_SUCCESS` if the parser was successfully initialized. Otherwise, the parser's state is invalid and it should not be used.
 - Data passed to a callback is valid until the callback returns or until it feeds more bytes to the parser.
+- If a status byte ends a SysEx message and the SysEx end callback feeds more bytes to the parser, the parser processes those bytes before the status byte.
 - Only feed a parser bytes from one thread or interrupt handler at a time.
 
 ## Development and Testing
@@ -139,6 +140,7 @@ The project provides a Nix flake that declares a development shell, which provid
 
 * CMake
 * Host C and C++ compilers
+* Clang with libFuzzer
 * The Arm GNU toolchain
 
 ### Running Tests
@@ -150,6 +152,22 @@ nix develop --command ./run-tests.sh
 ```
 
 The testing script passes its arguments to ctest.
+
+### Fuzzing
+
+The fuzzer runs under AddressSanitizer and UndefinedBehaviorSanitizer. To run it for 60 seconds:
+
+```sh
+nix develop --command ./run-fuzzers.sh
+```
+
+The first argument sets the time limit in seconds. The script passes its other arguments to libFuzzer. The fuzzer writes failed inputs to `build/fuzz/artifacts/`.
+
+To add the inputs that increase coverage to the corpus in `fuzz/corpus/` after running the fuzzer:
+
+```sh
+nix develop --command ./merge-fuzz-corpus.sh
+```
 
 ### Compiling for the Host
 

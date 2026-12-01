@@ -327,6 +327,8 @@ void sig_MidiReferenceModel_feedByte(struct sig_MidiReferenceModel* self,
         }
 
         endSysex(self);
+        sig_MidiReferenceModel_feedByte(self, byte);
+        return;
     }
 
     if (byte == sig_MIDI_STATUS_SYSEX_START) {

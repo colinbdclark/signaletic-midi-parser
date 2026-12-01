@@ -32,6 +32,12 @@
               pkgs.mkShell.override { stdenv = pkgs.llvmPackages_22.stdenv; }
             else
               pkgs.mkShell;
+
+          # On Linux, the shell provides only Clang's clang command, so that GCC remains the default C compiler.
+          fuzzerClang = pkgs.runCommand "fuzzer-clang" { } ''
+            mkdir -p $out/bin
+            ln -s ${pkgs.llvmPackages_22.clang}/bin/clang $out/bin/clang
+          '';
         in
         lib.optionalAttrs (lib.meta.availableOn pkgs.stdenv.hostPlatform pkgs.gcc-arm-embedded) {
           default = mkShell {
@@ -39,7 +45,8 @@
               pkgs.cmake
               pkgs.gcc-arm-embedded
               pkgs.git
-            ];
+            ]
+            ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [ fuzzerClang ];
           };
         }
       );

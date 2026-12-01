@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include <inttypes.h> // PRIX32
+#include <stdbool.h> // bool
 #include <stddef.h> // size_t
 #include <stdint.h> // uint8_t, uint32_t
 #include <stdio.h> // snprintf
@@ -67,6 +68,15 @@ static void recordSysexEnd(struct sig_MidiParser_Callbacks* self,
 static uint8_t sysexBuffer[SYSEX_BUFFER_SIZE];
 static struct sig_MidiReferenceModel model;
 static struct Recorder recorder;
+
+static void startSysexOnFirstEnd(struct sig_MidiParser_Callbacks* self,
+    const uint8_t* sysexData, size_t size) {
+    bool isFirstEvent = recorder.numEvents == 0;
+    recordSysexEnd(self, sysexData, size);
+    if (isFirstEvent) {
+        sig_MidiReferenceModel_feedByte(&model, 0xF0);
+    }
+}
 
 static void assertEvent(size_t index, enum EventKind kind,
     const uint8_t* bytes, size_t size) {
@@ -366,6 +376,17 @@ void test_sig_MidiReferenceModel_resetEndsSysexAndClearsRunningStatus(void) {
     ASSERT_EVENT(1, EventKind_SYSEX_END, 0xF0, 0x01);
 }
 
+void test_sig_MidiReferenceModel_statusByteEndsSysexStartedFromEndCallback(void) {
+    recorder.callbacks.onSysexEnd = startSysexOnFirstEnd;
+    FEED(0xF0, 0x01, 0xF6);
+    sig_MidiReferenceModel_reset(&model);
+
+    TEST_ASSERT_EQUAL_size_t(3, recorder.numEvents);
+    ASSERT_EVENT(0, EventKind_SYSEX_END, 0xF0, 0x01);
+    ASSERT_EVENT(1, EventKind_SYSEX_END, 0xF0);
+    ASSERT_EVENT(2, EventKind_MESSAGE, 0xF6);
+}
+
 void test_sig_MidiReferenceModel_agreesWithParserOnGeneratedStreams(void) {
     char context[80];
 
@@ -402,6 +423,7 @@ int main(void) {
     RUN_TEST(test_sig_MidiReferenceModel_tuneRequestEndsSysex);
     RUN_TEST(test_sig_MidiReferenceModel_sysexStartEndsSysex);
     RUN_TEST(test_sig_MidiReferenceModel_resetEndsSysexAndClearsRunningStatus);
+    RUN_TEST(test_sig_MidiReferenceModel_statusByteEndsSysexStartedFromEndCallback);
     RUN_TEST(test_sig_MidiReferenceModel_agreesWithParserOnGeneratedStreams);
 
     return UNITY_END();

@@ -55,3 +55,9 @@ if(SIGNALETIC_MIDI_PARSER_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
 endif()
+
+option(SIGNALETIC_MIDI_PARSER_BUILD_FUZZERS "Build the fuzzers with libFuzzer, and build the library with sanitizers" OFF)
+
+if(SIGNALETIC_MIDI_PARSER_BUILD_FUZZERS)
+    add_subdirectory(fuzz)
+endif()
