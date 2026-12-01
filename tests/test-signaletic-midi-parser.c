@@ -486,6 +486,18 @@ void test_sig_MidiParser_isNoteOffRequiresThreeBytes(void) {
     TEST_ASSERT_FALSE(sig_MidiParser_isNoteOff(status, sizeof(status)));
 }
 
+void test_sig_MidiParser_isNoteOffRejectsOtherMessages(void) {
+    uint8_t controlChange[] = {0xB1, 0x07, 0x00};
+
+    TEST_ASSERT_FALSE(sig_MidiParser_isNoteOff(controlChange,
+        sizeof(controlChange)));
+}
+
+void test_sig_MidiParser_undefinedRealtimeStatusesHaveNoDataBytes(void) {
+    TEST_ASSERT_EQUAL_UINT8(0, sig_MidiParser_messageDataSize(0xF9));
+    TEST_ASSERT_EQUAL_UINT8(0, sig_MidiParser_messageDataSize(0xFD));
+}
+
 void test_sig_MidiParser_channelMessageSizes(void) {
     FEED(0x80, 0x3C, 0x40, 0xA0, 0x3C, 0x10, 0xD0, 0x11, 0xE0, 0x00, 0x40);
 
@@ -646,6 +658,8 @@ int main(void) {
     RUN_TEST(test_sig_MidiParser_isNoteOnRequiresThreeBytes);
     RUN_TEST(test_sig_MidiParser_isNoteOff);
     RUN_TEST(test_sig_MidiParser_isNoteOffRequiresThreeBytes);
+    RUN_TEST(test_sig_MidiParser_isNoteOffRejectsOtherMessages);
+    RUN_TEST(test_sig_MidiParser_undefinedRealtimeStatusesHaveNoDataBytes);
     RUN_TEST(test_sig_MidiParser_channelMessageSizes);
     RUN_TEST(test_sig_MidiParser_statusByteDiscardsPartialMessage);
     RUN_TEST(test_sig_MidiParser_realtimeWithinSystemCommon);

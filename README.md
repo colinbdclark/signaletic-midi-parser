@@ -136,12 +136,7 @@ git submodule update --init
 
 ### Nix
 
-The project provides a Nix flake that declares a development shell, which provides all necessary dependencies including:
-
-* CMake
-* Host C and C++ compilers
-* Clang with libFuzzer
-* The Arm GNU toolchain
+The project provides a Nix flake that declares a development shell that provides all necessary dependencies.
 
 ### Running Tests
 
@@ -168,6 +163,26 @@ To add the inputs that increase coverage to the corpus in `fuzz/corpus/` after r
 ```sh
 nix develop --command ./merge-fuzz-corpus.sh
 ```
+
+### Measuring Coverage
+
+To measure the branch coverage of the unit tests:
+
+```sh
+nix develop --command ./measure-coverage.sh
+```
+
+The script prints a summary of the results and writes the annotated source to `build/coverage/html/index.html`.
+
+### Static Analysis
+
+To check the library with clang-tidy, cppcheck, and GCC's static analyzer:
+
+```sh
+nix develop --command ./analyze.sh
+```
+
+The script fails if the static analyzers report a problem. The clang-tidy checks are listed in `.clang-tidy`.
 
 ### Compiling for the Host
 

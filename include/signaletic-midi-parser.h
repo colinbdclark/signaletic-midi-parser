@@ -318,13 +318,10 @@ inline uint8_t sig_MidiParser_messageDataSize(uint8_t status) {
         // Reserved
         case 0xF4:
         case 0xF5:
-            return 0;
         // Tune Request
         case 0xF6:
-            return 0;
         // System Exclusive End
         case 0xF7:
-            return 0;
         // Timing Clock
         case 0xF8:
         // Reserved
@@ -341,7 +338,6 @@ inline uint8_t sig_MidiParser_messageDataSize(uint8_t status) {
         case 0xFE:
         // System Reset
         case 0xFF:
-            return 0;
         default:
             return 0;
     }

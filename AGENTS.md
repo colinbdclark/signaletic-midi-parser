@@ -6,7 +6,7 @@ The library contains a MIDI 1.0 parser implemented in C, designed for use on emb
 
 Before building, initialize the submodules, as described in [Submodules](README.md#submodules). Run the commands in this section from the repository root.
 
-A development shell in the Nix flake provides CMake, a host C and C++ compiler, Clang with libFuzzer, and the Arm GNU toolchain. Run each build and test command in it. If direnv has not loaded the shell, run the command through `nix develop`, for example:
+A development shell in the Nix flake provides the tools that the project's scripts need. Run each build and test command in it. If direnv has not loaded the shell, run the command through `nix develop`, for example:
 
 ```sh
 nix develop --command ./run-tests.sh
@@ -34,6 +34,18 @@ When the developer asks, add the fuzzer's inputs that increase coverage to the c
 ./merge-fuzz-corpus.sh
 ```
 
+Measure the tests' branch coverage of the library. The script prints a summary, and writes the annotated source to `build/coverage/html/index.html`.
+
+```sh
+./measure-coverage.sh
+```
+
+Check the library with clang-tidy, cppcheck, and GCC's static analyzer. The script fails if any of them reports a problem.
+
+```sh
+./analyze.sh
+```
+
 Compile the library with the host compiler. The script passes its arguments to CMake.
 
 ```sh
@@ -52,7 +64,7 @@ Remove the build directories:
 ./clean.sh
 ```
 
-A change is complete only when every host test passes, and `compile.sh` and `compile-arm.sh` build the library without new compiler warnings. Every build compiles the library with `-Wall`, `-Wextra`, `-Wpedantic`, `-Wdouble-promotion`, `-Wshadow`, `-Wconversion`, and `-Wsign-conversion`. The library compiles as C99. The header tests compile the header as C99, C11, C++14, and C++20, so a change to the header must compile without warnings in all four. The host tests run under AddressSanitizer and UndefinedBehaviorSanitizer. Sanitizer errors will cause a test to fail.
+A change is complete only when every host test passes, `analyze.sh` reports no problems, and `compile.sh` and `compile-arm.sh` build the library without new compiler warnings. Every build compiles the library with `-Wall`, `-Wextra`, `-Wpedantic`, `-Wdouble-promotion`, `-Wshadow`, `-Wconversion`, and `-Wsign-conversion`. The library compiles as C99. The header tests compile the header as C99, C11, C++14, and C++20, so a change to the header must compile without warnings in all four. The host tests run under AddressSanitizer and UndefinedBehaviorSanitizer. Sanitizer errors will cause a test to fail.
 
 After changing `flake.nix`, evaluate it on every platform:
 
@@ -78,6 +90,8 @@ The host tests use the Unity framework in `lib/unity`. Each test program has its
 If the behaviour already exists, for example when you add tests before a refactor, the test may pass at step 2. Say so when you report the work.
 
 When the fuzzer finds a failure, add its input as a unit test, watch the test fail, and then fix the code.
+
+Cover each new branch in the library with a test, and check it with `measure-coverage.sh`. The `default` case in `sig_MidiParser_messageDataSize()` cannot be reached, because the checks before the switch and its cases cover every byte value.
 
 ## Third-party code
 
