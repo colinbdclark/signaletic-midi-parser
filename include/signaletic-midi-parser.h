@@ -1,8 +1,8 @@
 // Copyright 2026 Lichen Community Systems Worker Cooperative Canada
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef SIG_MIDI_PARSER_H
-#define SIG_MIDI_PARSER_H
+#ifndef SIGNALETIC_MIDI_PARSER_H
+#define SIGNALETIC_MIDI_PARSER_H
 
 #include <stddef.h> // size_t
 #include <stdbool.h> // bool, false
@@ -378,4 +378,4 @@ inline bool sig_MidiParser_isNoteOff(const uint8_t* message, size_t size) {
 }
 #endif
 
-#endif // SIG_MIDI_PARSER_H
+#endif // SIGNALETIC_MIDI_PARSER_H

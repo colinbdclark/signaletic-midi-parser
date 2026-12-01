@@ -1,7 +1,7 @@
 // Copyright 2026 Lichen Community Systems Worker Cooperative Canada
 // SPDX-License-Identifier: BSD-3-Clause
 
-#include "midi-parser.h"
+#include "signaletic-midi-parser.h"
 
 extern inline bool sig_MidiParser_isNoteOn(const uint8_t* message, size_t size);
 
@@ -120,7 +120,8 @@ extern inline void sig_MidiParser_handleNonRealtimeStatusByte(
 
     self->msgLen = 0;
 
-    // Tune Request is the only system common message without data bytes. 0xF4 and 0xF5 are undefined, and an End of Exclusive outside SysEx has nothing to end, so they all only clear running status.
+    // 0xF4 and 0xF5 are undefined and an End of Exclusive outside of an active SysEx message has nothing to end, so they all only clear running status.
+    // Tune Request is the only system common message that doesn't have data bytes.
     if (byte == sig_MIDI_STATUS_TUNE_REQUEST) {
         self->callbacks->onMessage(self->callbacks, self->message, 1);
     }

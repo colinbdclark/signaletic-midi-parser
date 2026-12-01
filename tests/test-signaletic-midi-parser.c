@@ -6,7 +6,7 @@
 #include <stdlib.h> // free, malloc
 #include <string.h> // memcpy, memset
 #include <unity.h>
-#include "midi-parser.h"
+#include "signaletic-midi-parser.h"
 
 #define SYSEX_BUFFER_SIZE 4
 #define MAX_EVENTS 16

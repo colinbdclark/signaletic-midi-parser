@@ -1,0 +1,5 @@
+build/
+.cache/
+.direnv/
+.envrc.local
+plans/
