@@ -47,6 +47,7 @@
               pkgs.cppcheck
               pkgs.gcc-arm-embedded
               pkgs.git
+              pkgs.just
               pkgs.llvmPackages_22.clang-tools
               pkgs.llvmPackages_22.llvm
             ]

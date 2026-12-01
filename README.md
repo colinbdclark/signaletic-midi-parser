@@ -138,78 +138,18 @@ git submodule update --init
 
 The project provides a Nix flake that declares a development shell that provides all necessary dependencies.
 
-### Running Tests
+### Commands
 
-The tests run under AddressSanitizer and UndefinedBehaviorSanitizer. To run them:
+To list the commands:
 
 ```sh
-nix develop --command ./run-tests.sh
+nix develop --command just
 ```
 
-The testing script passes its arguments to ctest.
-
-### Fuzzing
-
-The fuzzer runs under AddressSanitizer and UndefinedBehaviorSanitizer. To run it for 60 seconds:
+To run one, such as the tests:
 
 ```sh
-nix develop --command ./run-fuzzers.sh
-```
-
-The first argument sets the time limit in seconds. The script passes its other arguments to libFuzzer. The fuzzer writes failed inputs to `build/fuzz/artifacts/`.
-
-To add the inputs that increase coverage to the corpus in `fuzz/corpus/` after running the fuzzer:
-
-```sh
-nix develop --command ./merge-fuzz-corpus.sh
-```
-
-### Measuring Coverage
-
-To measure the branch coverage of the unit tests:
-
-```sh
-nix develop --command ./measure-coverage.sh
-```
-
-The script prints a summary of the results and writes the annotated source to `build/coverage/html/index.html`.
-
-### Static Analysis
-
-To check the library with clang-tidy, cppcheck, and GCC's static analyzer:
-
-```sh
-nix develop --command ./analyze.sh
-```
-
-The script fails if the static analyzers report a problem. The clang-tidy checks are listed in `.clang-tidy`.
-
-### Compiling for the Host
-
-To compile the library with the host compiler:
-
-```sh
-nix develop --command ./compile.sh
-```
-
-The compile script passes its arguments to CMake, and builds the library without the tests.
-
-### Compiling for ARM
-
-To compile the library for a Cortex-M33:
-
-```sh
-nix develop --command ./compile-arm.sh
-```
-
-The compile script passes its arguments to CMake.
-
-### Cleaning
-
-To remove the build directories:
-
-```sh
-./clean.sh
+nix develop --command just test
 ```
 
 ## License

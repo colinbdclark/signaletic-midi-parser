@@ -6,73 +6,25 @@ The library contains a MIDI 1.0 parser implemented in C, designed for use on emb
 
 Before building, initialize the submodules, as described in [Submodules](README.md#submodules). Run the commands in this section from the repository root.
 
-A development shell in the Nix flake provides the tools that the project's scripts need. Run each build and test command in it. If direnv has not loaded the shell, run the command through `nix develop`, for example:
+A development shell in the Nix flake provides the tools needed by the justfile's recipes. Run each recipe in it. If direnv has not loaded the shell, run the recipe through `nix develop`, for example:
 
 ```sh
-nix develop --command ./run-tests.sh
+nix develop --command just test
 ```
 
-Run `./clean.sh` when switching between the Nix shell and a local toolchain.
+Run `just clean` when switching between the Nix shell and a local toolchain.
 
-Build and test through the project scripts. Do not call a compiler directly.
-
-Run the host tests. The script passes its arguments to `ctest`, and `-V` prints the result of each test.
+Build, test, and analyze the library through the justfile's recipes. Do not call a compiler directly. To list the recipes:
 
 ```sh
-./run-tests.sh
+just
 ```
 
-Run the fuzzer. The first argument selects the time limit in seconds, which is 60 by default. The script passes its other arguments to libFuzzer, and the fuzzer writes each input that fails to `build/fuzz/artifacts/`.
+`just test` passes its arguments to `ctest`, and `-V` prints the result of each test. Run `just merge-corpus` only when the developer asks.
 
-```sh
-./run-fuzzers.sh
-```
+A change is complete only when `just check` passes without new compiler warnings. Every build compiles the library with `-Wall`, `-Wextra`, `-Wpedantic`, `-Wdouble-promotion`, `-Wshadow`, `-Wconversion`, and `-Wsign-conversion`. The library compiles as C99. The header tests compile the header as C99, C11, C++14, and C++20, so a change to the header must compile without warnings in all four. The host tests run under AddressSanitizer and UndefinedBehaviorSanitizer. Sanitizer errors will cause a test to fail.
 
-When the developer asks, add the fuzzer's inputs that increase coverage to the corpus in `fuzz/corpus/`:
-
-```sh
-./merge-fuzz-corpus.sh
-```
-
-Measure the tests' branch coverage of the library. The script prints a summary, and writes the annotated source to `build/coverage/html/index.html`.
-
-```sh
-./measure-coverage.sh
-```
-
-Check the library with clang-tidy, cppcheck, and GCC's static analyzer. The script fails if any of them reports a problem.
-
-```sh
-./analyze.sh
-```
-
-Compile the library with the host compiler. The script passes its arguments to CMake.
-
-```sh
-./compile.sh
-```
-
-Compile the library for a Cortex-M33, and print its size. The script passes its arguments to CMake.
-
-```sh
-./compile-arm.sh
-```
-
-Remove the build directories:
-
-```sh
-./clean.sh
-```
-
-A change is complete only when every host test passes, `analyze.sh` reports no problems, and `compile.sh` and `compile-arm.sh` build the library without new compiler warnings. Every build compiles the library with `-Wall`, `-Wextra`, `-Wpedantic`, `-Wdouble-promotion`, `-Wshadow`, `-Wconversion`, and `-Wsign-conversion`. The library compiles as C99. The header tests compile the header as C99, C11, C++14, and C++20, so a change to the header must compile without warnings in all four. The host tests run under AddressSanitizer and UndefinedBehaviorSanitizer. Sanitizer errors will cause a test to fail.
-
-After changing `flake.nix`, evaluate it on every platform:
-
-```sh
-nix flake check --no-build --all-systems
-```
-
-Nix includes only files tracked by Git in the flake, so tell the developer which new files to stage.
+After changing `flake.nix`, evaluate it on every platform with `just check-flake`. Nix includes only files tracked by Git in the flake, so tell the developer which new files to stage.
 
 ## Test-driven method
 
@@ -82,7 +34,7 @@ The host tests use the Unity framework in `lib/unity`. Each test program has its
 
 ### Test procedure
 
-1. Add a test function whose body passes vacuously, such as `TEST_PASS();`, and register it in `main()` with `RUN_TEST`. Run `./run-tests.sh -V`, and confirm that the test appears in the output. Unity runs only registered tests, so this step catches a missing `RUN_TEST`.
+1. Add a test function whose body passes vacuously, such as `TEST_PASS();`, and register it in `main()` with `RUN_TEST`. Run `just test -V`, and confirm that the test appears in the output. Unity runs only registered tests, so this step catches a missing `RUN_TEST`.
 2. Replace the vacuous body with assertions about the expected behaviour, then run the tests and watch the new test fail. A compile error counts as a failure when the function under test is not yet declared in the header.
 3. Write the minimum implementation that makes the test pass.
 4. Refactor only after the test passes.
@@ -91,7 +43,7 @@ If the behaviour already exists, for example when you add tests before a refacto
 
 When the fuzzer finds a failure, add its input as a unit test, watch the test fail, and then fix the code.
 
-Cover each new branch in the library with a test, and check it with `measure-coverage.sh`. The `default` case in `sig_MidiParser_messageDataSize()` cannot be reached, because the checks before the switch and its cases cover every byte value.
+Cover each new branch in the library with a test, and check it with `just coverage`. The `default` case in `sig_MidiParser_messageDataSize()` cannot be reached, because the checks before the switch and its cases cover every byte value.
 
 ## Third-party code
 
