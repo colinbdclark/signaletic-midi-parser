@@ -134,7 +134,10 @@ extern inline void sig_MidiParser_handleRealtimeByte(
         return;
     }
 
-    // In MIDI 1.0, a receiver that receives System Reset should clear running status.
+    // MIDI 1.0's definition of System Reset:
+    // * Running status should be cleared
+    // * Unlike other real-time messages, partial messages on reset (returning the receiver to its power-up state).
+    // * System Reset does not end a SysEx message.
     if (byte == sig_MIDI_STATUS_SYSTEM_RESET) {
         self->runningStatusByte = 0;
         self->msgLen = 0;
@@ -172,7 +175,7 @@ extern inline void sig_MidiParser_handleDataByte(
 extern inline void sig_MidiParser_feedByte(struct sig_MidiParser* self,
     uint8_t byte) {
     // Real-time messages (0xF8-0xFF) can occur at any time,
-    // and are only single byte messages, so can be dispatched immediately.
+    // and are only single byte messages, so they can be dispatched immediately.
     if (byte >= 0xF8) {
         sig_MidiParser_handleRealtimeByte(self, byte);
         return;

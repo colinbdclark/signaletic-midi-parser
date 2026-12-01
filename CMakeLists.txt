@@ -24,6 +24,25 @@ endif()
 
 target_compile_options(signaletic_midi_parser PRIVATE ${SIGNALETIC_MIDI_PARSER_WARNINGS})
 
+add_library(signaletic_midi_parser_test_support STATIC EXCLUDE_FROM_ALL
+    test-support/src/signaletic-midi-parser-test-support.c
+)
+add_library(signaletic::midi_parser_test_support ALIAS signaletic_midi_parser_test_support)
+
+target_include_directories(signaletic_midi_parser_test_support PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/test-support/include
+)
+
+target_link_libraries(signaletic_midi_parser_test_support PUBLIC signaletic_midi_parser)
+
+set_target_properties(signaletic_midi_parser_test_support PROPERTIES
+    C_STANDARD 99
+    C_STANDARD_REQUIRED ON
+    C_EXTENSIONS OFF
+)
+
+target_compile_options(signaletic_midi_parser_test_support PRIVATE ${SIGNALETIC_MIDI_PARSER_WARNINGS})
+
 set(SIGNALETIC_MIDI_PARSER_TESTS_BY_DEFAULT OFF)
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR AND NOT CMAKE_CROSSCOMPILING)
     set(SIGNALETIC_MIDI_PARSER_TESTS_BY_DEFAULT ON)

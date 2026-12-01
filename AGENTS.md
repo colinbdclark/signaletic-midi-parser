@@ -130,6 +130,8 @@ Larger functions, and helpers called only from the source file, can instead have
 
 This pattern requires C99 or later inline semantics. Do not compile with `-std=gnu89` or `-fgnu89-inline`.
 
+Test code, including the test-support library in `test-support/`, does not need to follow this pattern, because it does not need to be fast.
+
 ### Comments
 
 - Write comments with `//`. Use `/* ... */` only for a comment inside an expression, such as `(1u << 24) /* FZ */`. The header's existing Doxygen comments use `/** ... */`.

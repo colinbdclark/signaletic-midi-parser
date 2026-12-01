@@ -7,6 +7,7 @@
 #include <string.h> // memcpy, memset
 #include <unity.h>
 #include "signaletic-midi-parser.h"
+#include "signaletic-midi-parser-test-support.h"
 
 #define SYSEX_BUFFER_SIZE 4
 #define MAX_EVENTS 16
@@ -40,6 +41,7 @@ struct PendingBytes {
 };
 
 struct sig_MidiParser parser;
+struct sig_MidiParserChecker checker;
 uint8_t* sysexBuffer = NULL;
 struct Recorder recorder;
 struct RecordingCallbacks recordingCallbacks;
@@ -119,8 +121,10 @@ static void initParserWith(sig_MidiParser_MessageCallback onMessage,
     recordingCallbacks = (struct RecordingCallbacks) {
         {onMessage, onSysexChunk, onSysexEnd}, &recorder
     };
+    sig_MidiParserChecker_init(&checker, &parser,
+        &recordingCallbacks.callbacks);
     enum sig_MidiParser_Status status = sig_MidiParser_init(&parser,
-        sysexBuffer, sysexBufferSize, &recordingCallbacks.callbacks);
+        sysexBuffer, sysexBufferSize, &checker.callbacks);
     TEST_ASSERT_EQUAL_INT(sig_MidiParser_Status_SUCCESS, status);
 }
 
@@ -168,8 +172,16 @@ void setUp(void) {
 }
 
 void tearDown(void) {
+    sig_MidiParser_reset(&parser);
+    enum sig_MidiParserChecker_Violation firstViolation = checker.firstViolation;
+    enum sig_MidiParserChecker_Violation finishedViolation =
+        sig_MidiParserChecker_checkFinished(&checker);
     free(sysexBuffer);
     sysexBuffer = NULL;
+
+    TEST_ASSERT_EQUAL_INT(sig_MidiParserChecker_Violation_NONE, firstViolation);
+    TEST_ASSERT_EQUAL_INT(sig_MidiParserChecker_Violation_NONE,
+        finishedViolation);
 }
 
 void test_sig_MidiParser_noteOn(void) {
