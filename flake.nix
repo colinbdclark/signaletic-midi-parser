@@ -39,10 +39,13 @@
             ln -s ${pkgs.llvmPackages_22.clang}/bin/clang $out/bin/clang
             ln -s ${pkgs.llvmPackages_22.clang}/bin/clang++ $out/bin/clang++
           '';
+
+          picoSdk = pkgs.pico-sdk.override { withSubmodules = true; };
         in
         lib.optionalAttrs (lib.meta.availableOn pkgs.stdenv.hostPlatform pkgs.gcc-arm-embedded) {
           default = mkShell {
             packages = [
+              pkgs.cbmc
               pkgs.cmake
               pkgs.cppcheck
               pkgs.gcc-arm-embedded
@@ -50,8 +53,12 @@
               pkgs.just
               pkgs.llvmPackages_22.clang-tools
               pkgs.llvmPackages_22.llvm
+              pkgs.picotool
             ]
             ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [ clangCommands ];
+            PICO_SDK_PATH = "${picoSdk}/lib/pico-sdk";
+            PICO_TOOLCHAIN_PATH = "${pkgs.gcc-arm-embedded}";
+            picotool_DIR = "${pkgs.picotool}/lib/cmake/picotool";
           };
         }
       );

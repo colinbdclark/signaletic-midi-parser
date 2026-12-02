@@ -230,7 +230,7 @@ void sig_MidiParser_startSysexMessage(
 /**
  * @brief Unsupported, non-API function.
  */
-void sig_MidiParser_endSysexMessage(
+inline void sig_MidiParser_endSysexMessage(
     struct sig_MidiParser* self);
 
 /**
@@ -341,6 +341,14 @@ inline uint8_t sig_MidiParser_messageDataSize(uint8_t status) {
         default:
             return 0;
     }
+}
+
+inline void sig_MidiParser_endSysexMessage(
+    struct sig_MidiParser* self) {
+    size_t size = self->sysexWriteIdx;
+    self->isParsingSysex = false;
+    self->sysexWriteIdx = 0;
+    self->callbacks->onSysexEnd(self->callbacks, self->sysexBuffer, size);
 }
 
 inline void sig_MidiParser_reset(struct sig_MidiParser* self) {

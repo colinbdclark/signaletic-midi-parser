@@ -155,3 +155,5 @@ nix develop --command just test
 ## License
 
 The library is copyright 2026, Lichen Community Systems Worker Cooperative Canada, and is released under the [BSD 3-Clause License](LICENSE).
+
+The fuzzer corpus contains data from several other projects. See [tests/fuzz/corpus-licenses.md](tests/fuzz/corpus-licenses.md) for their licenses.

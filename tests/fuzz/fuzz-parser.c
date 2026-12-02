@@ -51,7 +51,7 @@ struct Target {
     size_t pendingSize;
 };
 
-static struct sig_MidiParser parser;
+static struct sig_MidiParser* parser;
 static struct sig_MidiParserChecker checker;
 static struct sig_MidiReferenceModel model;
 static struct Target parserTarget;
@@ -109,7 +109,7 @@ static void recordSysexEnd(struct sig_MidiParser_Callbacks* self,
 }
 
 static void feedParser(const uint8_t* bytes, size_t size) {
-    sig_MidiParser_feedBytes(&parser, bytes, size);
+    sig_MidiParser_feedBytes(parser, bytes, size);
 }
 
 static void feedModel(const uint8_t* bytes, size_t size) {
@@ -144,7 +144,7 @@ static void feedBothFromNextCallback(const uint8_t* bytes, size_t size) {
 }
 
 static void resetBoth(void) {
-    sig_MidiParser_reset(&parser);
+    sig_MidiParser_reset(parser);
     sig_MidiReferenceModel_reset(&model);
 }
 
@@ -231,16 +231,17 @@ int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
 
     size_t sysexBufferSize = (size_t) data[0] % MAX_SYSEX_BUFFER_SIZE + 1;
     enum FeedMode mode = (enum FeedMode) (data[1] % FeedMode_COUNT);
+    parser = (struct sig_MidiParser*) malloc(sizeof(*parser));
     uint8_t* parserBuffer = (uint8_t*) malloc(sysexBufferSize);
     uint8_t* modelBuffer = (uint8_t*) malloc(sysexBufferSize);
-    if (parserBuffer == NULL || modelBuffer == NULL) {
+    if (parser == NULL || parserBuffer == NULL || modelBuffer == NULL) {
         abort();
     }
 
     initTarget(&parserTarget, feedParser);
     initTarget(&modelTarget, feedModel);
-    sig_MidiParserChecker_init(&checker, &parser, &parserTarget.callbacks);
-    sig_MidiParser_init(&parser, parserBuffer, sysexBufferSize,
+    sig_MidiParserChecker_init(&checker, parser, &parserTarget.callbacks);
+    sig_MidiParser_init(parser, parserBuffer, sysexBufferSize,
         &checker.callbacks);
     sig_MidiReferenceModel_init(&model, modelBuffer, sysexBufferSize,
         &modelTarget.callbacks);
@@ -253,6 +254,7 @@ int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     checkInvariants();
     compareEvents();
 
+    free(parser);
     free(parserBuffer);
     free(modelBuffer);
     return 0;

@@ -1,1 +1,1 @@
-fuzz/corpus/** binary
+tests/fuzz/corpus/** binary

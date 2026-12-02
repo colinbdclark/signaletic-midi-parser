@@ -1,9 +1,9 @@
-if(NOT EXISTS ${PROJECT_SOURCE_DIR}/lib/unity/CMakeLists.txt)
+if(NOT EXISTS ${PROJECT_SOURCE_DIR}/tests/lib/unity/CMakeLists.txt)
     message(FATAL_ERROR
-        "Unity is missing. Try: git submodule update --init lib/unity")
+        "Unity is missing. Try: git submodule update --init tests/lib/unity")
 endif()
 
-add_subdirectory(${PROJECT_SOURCE_DIR}/lib/unity ${CMAKE_BINARY_DIR}/unity)
+add_subdirectory(${PROJECT_SOURCE_DIR}/tests/lib/unity ${CMAKE_BINARY_DIR}/unity)
 
 set(TEST_COMPILE_OPTIONS ${SIGNALETIC_MIDI_PARSER_WARNINGS})
 set(TEST_LINK_OPTIONS)

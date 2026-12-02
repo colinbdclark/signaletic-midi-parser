@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - uses: cachix/install-nix-action@v32
+      - run: nix develop --command just check
+
+  fuzz:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        recipe: [fuzz, fuzz-memory]
+    env:
+      FUZZ_SECONDS: ${{ github.event_name == 'schedule' && 3600 || 300 }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+      - run: nix develop --command just ${{ matrix.recipe }} "$FUZZ_SECONDS"
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: failing-inputs-${{ matrix.recipe }}
+          path: build/${{ matrix.recipe }}/artifacts/
+          if-no-files-found: ignore

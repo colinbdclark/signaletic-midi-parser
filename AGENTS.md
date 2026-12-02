@@ -20,7 +20,7 @@ Build, test, and analyze the library through the justfile's recipes. Do not call
 just
 ```
 
-`just test` passes its arguments to `ctest`, and `-V` prints the result of each test. Run `just merge-corpus` only when the developer asks.
+`just test` passes its arguments to `ctest`, and `-V` prints the result of each test. Run `just merge-corpus` only when the developer asks. Run `just test-device` and `just benchmark-device` only when the developer asks, because they replace the firmware on the connected board.
 
 A change is complete only when `just check` passes without new compiler warnings. Every build compiles the library with `-Wall`, `-Wextra`, `-Wpedantic`, `-Wdouble-promotion`, `-Wshadow`, `-Wconversion`, and `-Wsign-conversion`. The library compiles as C99. The header tests compile the header as C99, C11, C++14, and C++20, so a change to the header must compile without warnings in all four. The host tests run under AddressSanitizer and UndefinedBehaviorSanitizer. Sanitizer errors will cause a test to fail.
 
@@ -30,7 +30,7 @@ After changing `flake.nix`, evaluate it on every platform with `just check-flake
 
 Implement functionality test-first. Write one test at a time, watch it fail, and make it pass before writing the next. Tests assert observable behaviour, such as a function's return value or the messages that the parser passes to its callbacks, and never internal state.
 
-The host tests use the Unity framework in `lib/unity`. Each test program has its own `main()`, and `tests/CMakeLists.txt` registers it with `add_parser_test()`.
+The host tests use the Unity framework in `tests/lib/unity`. Each test program has its own `main()`, and `tests/CMakeLists.txt` registers it with `add_parser_test()`.
 
 ### Test procedure
 
@@ -47,7 +47,7 @@ Cover each new branch in the library with a test, and check it with `just covera
 
 ## Third-party code
 
-Each directory in `lib/` is a third-party submodule. Do not change files in `lib/`.
+Each directory in `tests/lib/` is a third-party submodule. Do not change files in `tests/lib/`.
 
 ## Code conventions
 

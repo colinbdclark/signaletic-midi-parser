@@ -11,6 +11,8 @@ extern inline uint8_t sig_MidiParser_messageDataSize(uint8_t status);
 
 extern inline void sig_MidiParser_reset(struct sig_MidiParser* self);
 
+extern inline void sig_MidiParser_endSysexMessage(struct sig_MidiParser* self);
+
 void sig_MidiParser_noOpMessageCallback(
     struct sig_MidiParser_Callbacks* self,
     const uint8_t* message, size_t size) {
@@ -81,14 +83,6 @@ extern inline void sig_MidiParser_startSysexMessage(
     self->msgLen = 0;
     self->sysexWriteIdx = 0;
     sig_MidiParser_handleSysexByte(self, byte);
-}
-
-extern inline void sig_MidiParser_endSysexMessage(
-    struct sig_MidiParser* self) {
-    size_t size = self->sysexWriteIdx;
-    self->isParsingSysex = false;
-    self->sysexWriteIdx = 0;
-    self->callbacks->onSysexEnd(self->callbacks, self->sysexBuffer, size);
 }
 
 extern inline void sig_MidiParser_handleSysexByte(

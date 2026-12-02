@@ -59,5 +59,5 @@ endif()
 option(SIGNALETIC_MIDI_PARSER_BUILD_FUZZERS "Build the fuzzers with libFuzzer, and build the library with sanitizers" OFF)
 
 if(SIGNALETIC_MIDI_PARSER_BUILD_FUZZERS)
-    add_subdirectory(fuzz)
+    add_subdirectory(tests/fuzz)
 endif()

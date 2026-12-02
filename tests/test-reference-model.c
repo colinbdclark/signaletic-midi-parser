@@ -68,6 +68,17 @@ static void recordSysexEnd(struct sig_MidiParser_Callbacks* self,
 static uint8_t sysexBuffer[SYSEX_BUFFER_SIZE];
 static struct sig_MidiReferenceModel model;
 static struct Recorder recorder;
+// These are declared as static so that compareWithParser() fits into the 4 KB stack of RP2350 core 0.
+static struct Recorder parserRecorder;
+static struct Recorder modelRecorder;
+
+static void initRecorder(struct Recorder* self) {
+    struct sig_MidiParser_Callbacks callbacks = {
+        recordMessage, recordSysexChunk, recordSysexEnd
+    };
+    self->callbacks = callbacks;
+    self->numEvents = 0;
+}
 
 static void startSysexOnFirstEnd(struct sig_MidiParser_Callbacks* self,
     const uint8_t* sysexData, size_t size) {
@@ -169,10 +180,8 @@ static void compareWithParser(size_t sysexBufferSize, uint32_t seed,
     TEST_ASSERT_NOT_NULL(parserBuffer);
     TEST_ASSERT_NOT_NULL(modelBuffer);
 
-    struct Recorder parserRecorder = {
-        {recordMessage, recordSysexChunk, recordSysexEnd}, {{0}}, 0
-    };
-    struct Recorder modelRecorder = parserRecorder;
+    initRecorder(&parserRecorder);
+    initRecorder(&modelRecorder);
     struct sig_MidiParser parser = {0};
     struct sig_MidiParserChecker checker;
     sig_MidiParserChecker_init(&checker, &parser, &parserRecorder.callbacks);
@@ -209,9 +218,7 @@ static void compareWithParser(size_t sysexBufferSize, uint32_t seed,
 }
 
 void setUp(void) {
-    recorder = (struct Recorder) {
-        {recordMessage, recordSysexChunk, recordSysexEnd}, {{0}}, 0
-    };
+    initRecorder(&recorder);
     sig_MidiReferenceModel_init(&model, sysexBuffer, sizeof(sysexBuffer),
         &recorder.callbacks);
 }
