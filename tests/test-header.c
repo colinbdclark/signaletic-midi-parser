@@ -12,14 +12,14 @@ static struct sig_MidiParser parser;
 static uint8_t lastMessage[sig_MIDI_MAX_MESSAGE_SIZE];
 static size_t lastMessageSize;
 
-static void recordMessage(struct sig_MidiParser_Callbacks* self,
-    const uint8_t* message, size_t size) {
-    (void) self;
+static void recordMessage(void* context, const uint8_t* message,
+    size_t size) {
+    (void) context;
     memcpy(lastMessage, message, size);
     lastMessageSize = size;
 }
 
-static struct sig_MidiParser_Callbacks callbacks = {
+static const struct sig_MidiParser_Callbacks callbacks = {
     recordMessage,
     sig_MidiParser_noOpSysexCallback,
     sig_MidiParser_noOpSysexEndCallback
@@ -28,7 +28,7 @@ static struct sig_MidiParser_Callbacks callbacks = {
 void setUp(void) {
     lastMessageSize = 0;
     enum sig_MidiParser_Status status = sig_MidiParser_init(&parser,
-        sysexBuffer, sizeof(sysexBuffer), &callbacks);
+        sysexBuffer, sizeof(sysexBuffer), &callbacks, NULL);
     TEST_ASSERT_EQUAL_INT(sig_MidiParser_Status_SUCCESS, status);
 }
 

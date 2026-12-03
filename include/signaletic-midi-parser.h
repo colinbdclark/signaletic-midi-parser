@@ -90,8 +90,6 @@ inline bool sig_MidiParser_isNoteOn(const uint8_t* message, size_t size);
  */
 inline bool sig_MidiParser_isNoteOff(const uint8_t* message, size_t size);
 
-struct sig_MidiParser_Callbacks;
-
 /**
  * @brief Message callback that is invoked when a complete,
  * non-SysEx MIDI message is parsed.
@@ -100,28 +98,25 @@ struct sig_MidiParser_Callbacks;
  * callback returns or feeds bytes to the parser.
  */
 typedef void (*sig_MidiParser_MessageCallback)(
-    struct sig_MidiParser_Callbacks* self,
-    const uint8_t* message, size_t size);
+    void* context, const uint8_t* message, size_t size);
 
 /**
  * @brief A message callback that does nothing.
  */
 void sig_MidiParser_noOpMessageCallback(
-    struct sig_MidiParser_Callbacks* self,
-    const uint8_t* message, size_t size);
+    void* context, const uint8_t* message, size_t size);
 
 /**
  * @brief Sysex streaming callback.
  *
  * This callback will be invoked when chunks of SysEx data are received.
  *
- * @param self the callbacks passed during parser initialization
+ * @param context the context passed during parser initialization
  * @param sysexData a pointer to the SysEx data chunk
  * @param size the size of the SysEx data chunk
  */
 typedef void (*sig_MidiParser_SysexChunkCallback)(
-    struct sig_MidiParser_Callbacks* self,
-    const uint8_t* sysexData, size_t size);
+    void* context, const uint8_t* sysexData, size_t size);
 
 /**
  * @brief End of Sysex transmission callback.
@@ -133,27 +128,24 @@ typedef void (*sig_MidiParser_SysexChunkCallback)(
  * the final chunk will not end with End of Exclusive (0xF7),
  * and it may be empty.
  *
- * @param self the callbacks passed during parser initialization
+ * @param context the context passed during parser initialization
  * @param sysexData a pointer to the final chunk of SysEx data
  * @param size the size of the final chunk in bytes
  */
 typedef void (*sig_MidiParser_SysexEndCallback)(
-    struct sig_MidiParser_Callbacks* self,
-    const uint8_t* sysexData, size_t size);
+    void* context, const uint8_t* sysexData, size_t size);
 
 /**
  * @brief A sysex chunk callback that does nothing.
  */
 void sig_MidiParser_noOpSysexCallback(
-    struct sig_MidiParser_Callbacks* self,
-    const uint8_t* sysexData, size_t size);
+    void* context, const uint8_t* sysexData, size_t size);
 
 /**
  * @brief A sysex end callback that does nothing.
  */
 void sig_MidiParser_noOpSysexEndCallback(
-    struct sig_MidiParser_Callbacks* self,
-    const uint8_t* sysexData, size_t size);
+    void* context, const uint8_t* sysexData, size_t size);
 
 struct sig_MidiParser_Callbacks {
     sig_MidiParser_MessageCallback onMessage;
@@ -168,7 +160,8 @@ struct sig_MidiParser_Callbacks {
  * Includes streaming support for System Exclusive messages.
  */
 struct sig_MidiParser {
-    struct sig_MidiParser_Callbacks* callbacks;
+    const struct sig_MidiParser_Callbacks* callbacks;
+    void* context;
 
     uint8_t runningStatusByte;
     uint8_t message[sig_MIDI_MAX_MESSAGE_SIZE];
@@ -194,7 +187,7 @@ inline void sig_MidiParser_reset(struct sig_MidiParser* self);
 /**
  * @brief Initializes the MIDI parser.
  *
- * The SysEx buffer and the callbacks must outlive the parser.
+ * The SysEx buffer, callbacks, and context must outlive the parser.
  * If this function does not return sig_MidiParser_Status_SUCCESS,
  * the parser should not be used.
  *
@@ -202,11 +195,12 @@ inline void sig_MidiParser_reset(struct sig_MidiParser* self);
  * @param sysexBuffer the buffer that the parser stores SysEx data in
  * @param sysexBufferSize the size of the SysEx buffer in bytes
  * @param callbacks the callbacks to invoke when MIDI messages and SysEx data are received
+ * @param context a pointer to pass to each callback
  * @return the status code
  */
 enum sig_MidiParser_Status sig_MidiParser_init(struct sig_MidiParser* self,
     uint8_t* sysexBuffer, size_t sysexBufferSize,
-    struct sig_MidiParser_Callbacks* callbacks);
+    const struct sig_MidiParser_Callbacks* callbacks, void* context);
 
 /**
  * @brief Determines the size of a message from its status byte.
@@ -348,7 +342,7 @@ inline void sig_MidiParser_endSysexMessage(
     size_t size = self->sysexWriteIdx;
     self->isParsingSysex = false;
     self->sysexWriteIdx = 0;
-    self->callbacks->onSysexEnd(self->callbacks, self->sysexBuffer, size);
+    self->callbacks->onSysexEnd(self->context, self->sysexBuffer, size);
 }
 
 inline void sig_MidiParser_reset(struct sig_MidiParser* self) {

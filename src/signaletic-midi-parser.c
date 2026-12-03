@@ -14,30 +14,27 @@ extern inline void sig_MidiParser_reset(struct sig_MidiParser* self);
 extern inline void sig_MidiParser_endSysexMessage(struct sig_MidiParser* self);
 
 void sig_MidiParser_noOpMessageCallback(
-    struct sig_MidiParser_Callbacks* self,
-    const uint8_t* message, size_t size) {
-    (void)self;
+    void* context, const uint8_t* message, size_t size) {
+    (void)context;
     (void)message;
     (void)size;
 }
 
 void sig_MidiParser_noOpSysexCallback(
-    struct sig_MidiParser_Callbacks* self,
-    const uint8_t* sysexData, size_t size) {
-    (void)self;
+    void* context, const uint8_t* sysexData, size_t size) {
+    (void)context;
     (void)sysexData;
     (void)size;
 }
 
 void sig_MidiParser_noOpSysexEndCallback(
-    struct sig_MidiParser_Callbacks* self,
-    const uint8_t* sysexData, size_t size) {
-    (void)self;
+    void* context, const uint8_t* sysexData, size_t size) {
+    (void)context;
     (void)sysexData;
     (void)size;
 }
 
-static struct sig_MidiParser_Callbacks noOpCallbacks = {
+static const struct sig_MidiParser_Callbacks noOpCallbacks = {
     sig_MidiParser_noOpMessageCallback,
     sig_MidiParser_noOpSysexCallback,
     sig_MidiParser_noOpSysexEndCallback
@@ -50,7 +47,7 @@ static bool hasNullCallbacks(const struct sig_MidiParser_Callbacks* callbacks) {
 
 enum sig_MidiParser_Status sig_MidiParser_init(struct sig_MidiParser* self,
     uint8_t* sysexBuffer, size_t sysexBufferSize,
-    struct sig_MidiParser_Callbacks* callbacks) {
+    const struct sig_MidiParser_Callbacks* callbacks, void* context) {
     if (sysexBuffer == NULL) {
         return sig_MidiParser_Status_NULL_BUFFER;
     }
@@ -67,6 +64,7 @@ enum sig_MidiParser_Status sig_MidiParser_init(struct sig_MidiParser* self,
     self->sysexBufferSize = sysexBufferSize;
 
     self->callbacks = callbacks != NULL ? callbacks : &noOpCallbacks;
+    self->context = context;
 
     self->isParsingSysex = false;
     self->sysexWriteIdx = 0;
@@ -94,7 +92,7 @@ extern inline void sig_MidiParser_handleSysexByte(
         sig_MidiParser_endSysexMessage(self);
     } else if (self->sysexWriteIdx == self->sysexBufferSize) {
         self->sysexWriteIdx = 0;
-        self->callbacks->onSysexChunk(self->callbacks, self->sysexBuffer,
+        self->callbacks->onSysexChunk(self->context, self->sysexBuffer,
             self->sysexBufferSize);
     }
 }
@@ -117,7 +115,7 @@ extern inline void sig_MidiParser_handleNonRealtimeStatusByte(
     // 0xF4 and 0xF5 are undefined and an End of Exclusive outside of an active SysEx message has nothing to end, so they all only clear running status.
     // Tune Request is the only system common message that doesn't have data bytes.
     if (byte == sig_MIDI_STATUS_TUNE_REQUEST) {
-        self->callbacks->onMessage(self->callbacks, self->message, 1);
+        self->callbacks->onMessage(self->context, self->message, 1);
     }
 }
 
@@ -138,7 +136,7 @@ extern inline void sig_MidiParser_handleRealtimeByte(
     }
 
     self->realtimeByte = byte;
-    self->callbacks->onMessage(self->callbacks, &self->realtimeByte, 1);
+    self->callbacks->onMessage(self->context, &self->realtimeByte, 1);
 }
 
 extern inline void sig_MidiParser_handleDataByte(
@@ -162,7 +160,7 @@ extern inline void sig_MidiParser_handleDataByte(
     if (self->msgLen > self->expectedDataBytes) {
         uint32_t size = self->msgLen;
         self->msgLen = 0;
-        self->callbacks->onMessage(self->callbacks, self->message, size);
+        self->callbacks->onMessage(self->context, self->message, size);
     }
 }
 

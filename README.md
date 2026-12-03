@@ -38,13 +38,12 @@ Copy the header and .c file into your project, and build it however you like, us
 #include <stdint.h>
 #include "signaletic-midi-parser.h"
 
-static void onMessage(struct sig_MidiParser_Callbacks* self,
-    const uint8_t* message, size_t size) {
+static void onMessage(void* context, const uint8_t* message, size_t size) {
     // Handle an incoming MIDI message.
 }
 
 int main(void) {
-    struct sig_MidiParser_Callbacks callbacks = {
+    static const struct sig_MidiParser_Callbacks callbacks = {
         onMessage,
         sig_MidiParser_noOpSysexCallback,
         sig_MidiParser_noOpSysexEndCallback
@@ -55,7 +54,8 @@ int main(void) {
 
     // Create and initialize a parser.
     struct sig_MidiParser parser;
-    sig_MidiParser_init(&parser, sysexBuffer, sizeof(sysexBuffer), &callbacks);
+    sig_MidiParser_init(&parser, sysexBuffer, sizeof(sysexBuffer), &callbacks,
+        NULL);
 
     // Feed the parser bytes when they arrive (e.g. from a UART interrupt).
     const uint8_t noteOn[] = {0x90, 0x3C, 0x40};
@@ -73,33 +73,29 @@ int main(void) {
 #include "signaletic-midi-parser.h"
 
 struct NoteCounter {
-    // Parser callbacks must be the struct's first member.
-    struct sig_MidiParser_Callbacks callbacks;
     uint32_t numNoteOns;
 };
 
-static void countNoteOns(struct sig_MidiParser_Callbacks* self,
-    const uint8_t* message, size_t size) {
-    struct NoteCounter* counter = (struct NoteCounter*) self;
+static void countNoteOns(void* context, const uint8_t* message, size_t size) {
+    struct NoteCounter* counter = (struct NoteCounter*) context;
     if (sig_MidiParser_isNoteOn(message, size)) {
         counter->numNoteOns++;
     }
 }
 
+static const struct sig_MidiParser_Callbacks noteCounterCallbacks = {
+    countNoteOns,
+    sig_MidiParser_noOpSysexCallback,
+    sig_MidiParser_noOpSysexEndCallback
+};
+
 int main(void) {
-    struct NoteCounter counter = {
-        {
-            countNoteOns,
-            sig_MidiParser_noOpSysexCallback,
-            sig_MidiParser_noOpSysexEndCallback
-        },
-        0
-    };
+    struct NoteCounter counter = {0};
 
     uint8_t sysexBuffer[32];
     struct sig_MidiParser parser;
     sig_MidiParser_init(&parser, sysexBuffer, sizeof(sysexBuffer),
-        &counter.callbacks);
+        &noteCounterCallbacks, &counter);
 
     const uint8_t noteOn[] = {0x90, 0x3C, 0x40};
     sig_MidiParser_feedBytes(&parser, noteOn, sizeof(noteOn));
@@ -118,7 +114,7 @@ To ignore an event, use a built-in no-op callback such as `sig_MidiParser_noOpSy
 
 ### Constraints
 
-- The SysEx buffer and callbacks must outlive the parser.
+- The SysEx buffer, callbacks, and context must outlive the parser.
 - `sig_MidiParser_init()` will return `sig_MidiParser_Status_SUCCESS` if the parser was successfully initialized. Otherwise, the parser's state is invalid and it should not be used.
 - Data passed to a callback is valid until the callback returns or until it feeds more bytes to the parser.
 - If a status byte ends a SysEx message and the SysEx end callback feeds more bytes to the parser, the parser processes those bytes before the status byte.

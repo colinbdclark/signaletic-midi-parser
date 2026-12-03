@@ -49,40 +49,44 @@ static void recordViolation(struct sig_MidiParserChecker* self,
     }
 }
 
-static void checkAndForwardMessage(struct sig_MidiParser_Callbacks* self,
-    const uint8_t* message, size_t size) {
+static void checkAndForwardMessage(void* context, const uint8_t* message,
+    size_t size) {
     struct sig_MidiParserChecker* checker =
-        (struct sig_MidiParserChecker*) self;
+        (struct sig_MidiParserChecker*) context;
     recordViolation(checker,
         sig_MidiParserChecker_checkMessage(checker, message, size));
-    checker->next->onMessage(checker->next, message, size);
+    checker->next->onMessage(checker->nextContext, message, size);
 }
 
-static void checkAndForwardSysexChunk(struct sig_MidiParser_Callbacks* self,
-    const uint8_t* sysexData, size_t size) {
+static void checkAndForwardSysexChunk(void* context, const uint8_t* sysexData,
+    size_t size) {
     struct sig_MidiParserChecker* checker =
-        (struct sig_MidiParserChecker*) self;
+        (struct sig_MidiParserChecker*) context;
     recordViolation(checker,
         sig_MidiParserChecker_checkSysexChunk(checker, sysexData, size));
-    checker->next->onSysexChunk(checker->next, sysexData, size);
+    checker->next->onSysexChunk(checker->nextContext, sysexData, size);
 }
 
-static void checkAndForwardSysexEnd(struct sig_MidiParser_Callbacks* self,
-    const uint8_t* sysexData, size_t size) {
+static void checkAndForwardSysexEnd(void* context, const uint8_t* sysexData,
+    size_t size) {
     struct sig_MidiParserChecker* checker =
-        (struct sig_MidiParserChecker*) self;
+        (struct sig_MidiParserChecker*) context;
     recordViolation(checker,
         sig_MidiParserChecker_checkSysexEnd(checker, sysexData, size));
-    checker->next->onSysexEnd(checker->next, sysexData, size);
+    checker->next->onSysexEnd(checker->nextContext, sysexData, size);
 }
+
+const struct sig_MidiParser_Callbacks sig_MidiParserChecker_callbacks = {
+    checkAndForwardMessage,
+    checkAndForwardSysexChunk,
+    checkAndForwardSysexEnd
+};
 
 void sig_MidiParserChecker_init(struct sig_MidiParserChecker* self,
     const struct sig_MidiParser* parser,
-    struct sig_MidiParser_Callbacks* next) {
-    self->callbacks.onMessage = checkAndForwardMessage;
-    self->callbacks.onSysexChunk = checkAndForwardSysexChunk;
-    self->callbacks.onSysexEnd = checkAndForwardSysexEnd;
+    const struct sig_MidiParser_Callbacks* next, void* nextContext) {
     self->next = next;
+    self->nextContext = nextContext;
     self->parser = parser;
     self->isInSysex = false;
     self->firstViolation = sig_MidiParserChecker_Violation_NONE;
@@ -215,7 +219,7 @@ static size_t messageSizeForStatus(uint8_t status) {
 static void passMessage(struct sig_MidiReferenceModel* self) {
     size_t size = self->messageSize;
     self->messageSize = 0;
-    self->callbacks->onMessage(self->callbacks, self->message, size);
+    self->callbacks->onMessage(self->context, self->message, size);
 }
 
 static void appendSysexByte(struct sig_MidiReferenceModel* self,
@@ -225,7 +229,7 @@ static void appendSysexByte(struct sig_MidiReferenceModel* self,
     if (self->sysexSize == self->sysexBufferSize) {
         size_t size = self->sysexSize;
         self->sysexSize = 0;
-        self->callbacks->onSysexChunk(self->callbacks, self->sysexBuffer, size);
+        self->callbacks->onSysexChunk(self->context, self->sysexBuffer, size);
     }
 }
 
@@ -233,7 +237,7 @@ static void endSysex(struct sig_MidiReferenceModel* self) {
     size_t size = self->sysexSize;
     self->sysexSize = 0;
     self->isInSysex = false;
-    self->callbacks->onSysexEnd(self->callbacks, self->sysexBuffer, size);
+    self->callbacks->onSysexEnd(self->context, self->sysexBuffer, size);
 }
 
 static void startSysex(struct sig_MidiReferenceModel* self) {
@@ -256,8 +260,9 @@ static void feedSysexByte(struct sig_MidiReferenceModel* self, uint8_t byte) {
 
 void sig_MidiReferenceModel_init(struct sig_MidiReferenceModel* self,
     uint8_t* sysexBuffer, size_t sysexBufferSize,
-    struct sig_MidiParser_Callbacks* callbacks) {
+    const struct sig_MidiParser_Callbacks* callbacks, void* context) {
     self->callbacks = callbacks;
+    self->context = context;
     self->sysexBuffer = sysexBuffer;
     self->sysexBufferSize = sysexBufferSize;
     self->sysexSize = 0;
@@ -275,7 +280,7 @@ static void passRealtimeByte(struct sig_MidiReferenceModel* self,
     }
 
     self->realtimeByte = byte;
-    self->callbacks->onMessage(self->callbacks, &self->realtimeByte, 1);
+    self->callbacks->onMessage(self->context, &self->realtimeByte, 1);
 }
 
 static void feedStatusByte(struct sig_MidiReferenceModel* self,

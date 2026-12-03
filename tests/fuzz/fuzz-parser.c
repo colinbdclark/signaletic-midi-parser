@@ -74,9 +74,9 @@ static void feedPending(struct Target* target) {
     target->feed(bytes, size);
 }
 
-static void record(struct sig_MidiParser_Callbacks* self, enum EventKind kind,
-    const uint8_t* bytes, size_t size) {
-    struct Target* target = (struct Target*) self;
+static void record(void* context, enum EventKind kind, const uint8_t* bytes,
+    size_t size) {
+    struct Target* target = (struct Target*) context;
     if (target->numEvents == MAX_EVENTS ||
         size > MAX_EVENT_BYTES - target->numBytes) {
         fail("Too many events", target->numEvents);
@@ -93,19 +93,19 @@ static void record(struct sig_MidiParser_Callbacks* self, enum EventKind kind,
     feedPending(target);
 }
 
-static void recordMessage(struct sig_MidiParser_Callbacks* self,
+static void recordMessage(void* context,
     const uint8_t* message, size_t size) {
-    record(self, EventKind_MESSAGE, message, size);
+    record(context, EventKind_MESSAGE, message, size);
 }
 
-static void recordSysexChunk(struct sig_MidiParser_Callbacks* self,
+static void recordSysexChunk(void* context,
     const uint8_t* sysexData, size_t size) {
-    record(self, EventKind_SYSEX_CHUNK, sysexData, size);
+    record(context, EventKind_SYSEX_CHUNK, sysexData, size);
 }
 
-static void recordSysexEnd(struct sig_MidiParser_Callbacks* self,
+static void recordSysexEnd(void* context,
     const uint8_t* sysexData, size_t size) {
-    record(self, EventKind_SYSEX_END, sysexData, size);
+    record(context, EventKind_SYSEX_END, sysexData, size);
 }
 
 static void feedParser(const uint8_t* bytes, size_t size) {
@@ -240,11 +240,12 @@ int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
 
     initTarget(&parserTarget, feedParser);
     initTarget(&modelTarget, feedModel);
-    sig_MidiParserChecker_init(&checker, parser, &parserTarget.callbacks);
+    sig_MidiParserChecker_init(&checker, parser, &parserTarget.callbacks,
+        &parserTarget);
     sig_MidiParser_init(parser, parserBuffer, sysexBufferSize,
-        &checker.callbacks);
+        &sig_MidiParserChecker_callbacks, &checker);
     sig_MidiReferenceModel_init(&model, modelBuffer, sysexBufferSize,
-        &modelTarget.callbacks);
+        &modelTarget.callbacks, &modelTarget);
 
     feedStream(mode, data + HEADER_SIZE, size - HEADER_SIZE);
     feedPending(&parserTarget);

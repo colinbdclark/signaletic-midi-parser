@@ -21,9 +21,9 @@ static void feedByte(void) {
     sig_MidiParser_feedBytes(&parser, &byte, 1);
 }
 
-static void checkMessage(struct sig_MidiParser_Callbacks* self,
+static void checkMessage(void* context,
     const uint8_t* message, size_t size) {
-    (void) self;
+    (void) context;
     __CPROVER_assert(size >= 1 && size <= sig_MIDI_MAX_MESSAGE_SIZE,
         "a message has one to three bytes");
     __CPROVER_assert(__CPROVER_r_ok(message, size),
@@ -32,18 +32,18 @@ static void checkMessage(struct sig_MidiParser_Callbacks* self,
         "a message starts with a status byte");
 }
 
-static void checkSysexChunk(struct sig_MidiParser_Callbacks* self,
+static void checkSysexChunk(void* context,
     const uint8_t* sysexData, size_t size) {
-    (void) self;
+    (void) context;
     __CPROVER_assert(size == sysexBufferSize,
         "a SysEx chunk fills the SysEx buffer");
     __CPROVER_assert(__CPROVER_r_ok(sysexData, size),
         "a SysEx chunk can be read");
 }
 
-static void checkSysexEnd(struct sig_MidiParser_Callbacks* self,
+static void checkSysexEnd(void* context,
     const uint8_t* sysexData, size_t size) {
-    (void) self;
+    (void) context;
     __CPROVER_assert(size <= sysexBufferSize,
         "the end of a SysEx message fits in the SysEx buffer");
     __CPROVER_assert(size == 0 || __CPROVER_r_ok(sysexData, size),
@@ -64,7 +64,7 @@ int main(void) {
     __CPROVER_assume(sysexBuffer != NULL);
 
     enum sig_MidiParser_Status status = sig_MidiParser_init(&parser,
-        sysexBuffer, sysexBufferSize, &callbacks);
+        sysexBuffer, sysexBufferSize, &callbacks, NULL);
     __CPROVER_assert(status == sig_MidiParser_Status_SUCCESS,
         "the parser initializes");
 

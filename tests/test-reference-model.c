@@ -37,9 +37,9 @@ struct Recorder {
     size_t numEvents;
 };
 
-static void record(struct sig_MidiParser_Callbacks* self, enum EventKind kind,
-    const uint8_t* bytes, size_t size) {
-    struct Recorder* recorder = (struct Recorder*) self;
+static void record(void* context, enum EventKind kind, const uint8_t* bytes,
+    size_t size) {
+    struct Recorder* recorder = (struct Recorder*) context;
     TEST_ASSERT_LESS_THAN_size_t(MAX_EVENTS, recorder->numEvents);
     TEST_ASSERT_LESS_OR_EQUAL_size_t(MAX_EVENT_SIZE, size);
 
@@ -50,19 +50,19 @@ static void record(struct sig_MidiParser_Callbacks* self, enum EventKind kind,
     recorder->numEvents++;
 }
 
-static void recordMessage(struct sig_MidiParser_Callbacks* self,
+static void recordMessage(void* context,
     const uint8_t* message, size_t size) {
-    record(self, EventKind_MESSAGE, message, size);
+    record(context, EventKind_MESSAGE, message, size);
 }
 
-static void recordSysexChunk(struct sig_MidiParser_Callbacks* self,
+static void recordSysexChunk(void* context,
     const uint8_t* sysexData, size_t size) {
-    record(self, EventKind_SYSEX_CHUNK, sysexData, size);
+    record(context, EventKind_SYSEX_CHUNK, sysexData, size);
 }
 
-static void recordSysexEnd(struct sig_MidiParser_Callbacks* self,
+static void recordSysexEnd(void* context,
     const uint8_t* sysexData, size_t size) {
-    record(self, EventKind_SYSEX_END, sysexData, size);
+    record(context, EventKind_SYSEX_END, sysexData, size);
 }
 
 static uint8_t sysexBuffer[SYSEX_BUFFER_SIZE];
@@ -80,10 +80,10 @@ static void initRecorder(struct Recorder* self) {
     self->numEvents = 0;
 }
 
-static void startSysexOnFirstEnd(struct sig_MidiParser_Callbacks* self,
+static void startSysexOnFirstEnd(void* context,
     const uint8_t* sysexData, size_t size) {
     bool isFirstEvent = recorder.numEvents == 0;
-    recordSysexEnd(self, sysexData, size);
+    recordSysexEnd(context, sysexData, size);
     if (isFirstEvent) {
         sig_MidiReferenceModel_feedByte(&model, 0xF0);
     }
@@ -184,11 +184,12 @@ static void compareWithParser(size_t sysexBufferSize, uint32_t seed,
     initRecorder(&modelRecorder);
     struct sig_MidiParser parser = {0};
     struct sig_MidiParserChecker checker;
-    sig_MidiParserChecker_init(&checker, &parser, &parserRecorder.callbacks);
+    sig_MidiParserChecker_init(&checker, &parser, &parserRecorder.callbacks,
+        &parserRecorder);
     sig_MidiParser_init(&parser, parserBuffer, sysexBufferSize,
-        &checker.callbacks);
+        &sig_MidiParserChecker_callbacks, &checker);
     sig_MidiReferenceModel_init(&model, modelBuffer, sysexBufferSize,
-        &modelRecorder.callbacks);
+        &modelRecorder.callbacks, &modelRecorder);
 
     for (size_t i = 0; i < GENERATED_STREAM_LENGTH; i++) {
         if (nextRandom(&state) % 50 == 0) {
@@ -220,7 +221,7 @@ static void compareWithParser(size_t sysexBufferSize, uint32_t seed,
 void setUp(void) {
     initRecorder(&recorder);
     sig_MidiReferenceModel_init(&model, sysexBuffer, sizeof(sysexBuffer),
-        &recorder.callbacks);
+        &recorder.callbacks, &recorder);
 }
 
 void tearDown(void) {}

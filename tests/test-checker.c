@@ -18,9 +18,8 @@ struct Recorder {
     size_t numEvents;
 };
 
-static void record(struct sig_MidiParser_Callbacks* self,
-    const uint8_t* bytes, size_t size) {
-    struct Recorder* recorder = (struct Recorder*) self;
+static void record(void* context, const uint8_t* bytes, size_t size) {
+    struct Recorder* recorder = (struct Recorder*) context;
     TEST_ASSERT_LESS_OR_EQUAL_size_t(MAX_RECORDED_BYTES,
         recorder->numBytes + size);
     memcpy(recorder->bytes + recorder->numBytes, bytes, size);
@@ -35,9 +34,11 @@ static struct Recorder recorder;
 
 void setUp(void) {
     recorder = (struct Recorder) {{record, record, record}, {0}, 0, 0};
-    sig_MidiParserChecker_init(&checker, &parser, &recorder.callbacks);
+    sig_MidiParserChecker_init(&checker, &parser, &recorder.callbacks,
+        &recorder);
     enum sig_MidiParser_Status status = sig_MidiParser_init(&parser,
-        sysexBuffer, sizeof(sysexBuffer), &checker.callbacks);
+        sysexBuffer, sizeof(sysexBuffer), &sig_MidiParserChecker_callbacks,
+        &checker);
     TEST_ASSERT_EQUAL_INT(sig_MidiParser_Status_SUCCESS, status);
 }
 
@@ -180,8 +181,8 @@ void test_sig_MidiParserChecker_recordsFirstViolationFromCallbacks(void) {
     const uint8_t noteOn[] = {0x90, 0x3C};
     const uint8_t end[] = {0x04, 0xF7};
 
-    checker.callbacks.onMessage(&checker.callbacks, noteOn, sizeof(noteOn));
-    checker.callbacks.onSysexEnd(&checker.callbacks, end, sizeof(end));
+    sig_MidiParserChecker_callbacks.onMessage(&checker, noteOn, sizeof(noteOn));
+    sig_MidiParserChecker_callbacks.onSysexEnd(&checker, end, sizeof(end));
 
     TEST_ASSERT_EQUAL_INT(sig_MidiParserChecker_Violation_MESSAGE_SIZE,
         checker.firstViolation);

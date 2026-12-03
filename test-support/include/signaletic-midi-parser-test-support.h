@@ -29,18 +29,20 @@ enum sig_MidiParserChecker_Violation {
 };
 
 struct sig_MidiParserChecker {
-    struct sig_MidiParser_Callbacks callbacks;
-    struct sig_MidiParser_Callbacks* next;
+    const struct sig_MidiParser_Callbacks* next;
+    void* nextContext;
     const struct sig_MidiParser* parser;
     bool isInSysex;
     enum sig_MidiParserChecker_Violation firstViolation;
 };
 
-// Pass self->callbacks to sig_MidiParser_init() for the parser passed here.
+extern const struct sig_MidiParser_Callbacks sig_MidiParserChecker_callbacks;
+
+// Pass sig_MidiParserChecker_callbacks and self to sig_MidiParser_init() for the parser passed here.
 // next must not be NULL.
 void sig_MidiParserChecker_init(struct sig_MidiParserChecker* self,
     const struct sig_MidiParser* parser,
-    struct sig_MidiParser_Callbacks* next);
+    const struct sig_MidiParser_Callbacks* next, void* nextContext);
 
 enum sig_MidiParserChecker_Violation sig_MidiParserChecker_checkMessage(
     const struct sig_MidiParserChecker* self,
@@ -63,7 +65,8 @@ enum sig_MidiParserChecker_Violation sig_MidiParserChecker_checkFinished(
     const struct sig_MidiParserChecker* self);
 
 struct sig_MidiReferenceModel {
-    struct sig_MidiParser_Callbacks* callbacks;
+    const struct sig_MidiParser_Callbacks* callbacks;
+    void* context;
     uint8_t* sysexBuffer;
     size_t sysexBufferSize;
     size_t sysexSize;
@@ -75,10 +78,10 @@ struct sig_MidiReferenceModel {
     uint8_t realtimeByte;
 };
 
-// The SysEx buffer and the callbacks must outlive the model.
+// The SysEx buffer, the callbacks, and the context must outlive the model.
 void sig_MidiReferenceModel_init(struct sig_MidiReferenceModel* self,
     uint8_t* sysexBuffer, size_t sysexBufferSize,
-    struct sig_MidiParser_Callbacks* callbacks);
+    const struct sig_MidiParser_Callbacks* callbacks, void* context);
 
 void sig_MidiReferenceModel_feedByte(struct sig_MidiReferenceModel* self,
     uint8_t byte);

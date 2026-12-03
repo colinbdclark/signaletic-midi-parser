@@ -36,17 +36,17 @@ static uint8_t stream[STREAM_SIZE];
 static uint8_t sysexBuffer[SYSEX_BUFFER_SIZE];
 static struct sig_MidiParser parser;
 
-static void countMessage(struct sig_MidiParser_Callbacks* self,
-    const uint8_t* message, size_t size) {
+static void countMessage(void* context, const uint8_t* message,
+    size_t size) {
     (void) message;
     (void) size;
-    ((struct Counter*) self)->numMessages++;
+    ((struct Counter*) context)->numMessages++;
 }
 
-static void countSysexBytes(struct sig_MidiParser_Callbacks* self,
-    const uint8_t* sysexData, size_t size) {
+static void countSysexBytes(void* context, const uint8_t* sysexData,
+    size_t size) {
     (void) sysexData;
-    ((struct Counter*) self)->numSysexBytes += (uint32_t) size;
+    ((struct Counter*) context)->numSysexBytes += (uint32_t) size;
 }
 
 static struct Counter counter = {
@@ -85,7 +85,7 @@ static void measure(const char* name, enum FeedMethod method,
     struct Expected expected) {
     TEST_ASSERT_EQUAL(sig_MidiParser_Status_SUCCESS,
         sig_MidiParser_init(&parser, sysexBuffer, SYSEX_BUFFER_SIZE,
-            &counter.callbacks));
+            &counter.callbacks, &counter));
     feed(method);
     counter.numMessages = 0;
     counter.numSysexBytes = 0;
